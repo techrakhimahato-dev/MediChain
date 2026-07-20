@@ -1,64 +1,29 @@
 "use client";
 
-import { useState } from "react";
-import { getProvider } from "@/lib/ethereum";
+import { useWallet } from "@/hooks/useWallet";
+
+function shortenAddress(address: string): string {
+  return `${address.slice(0, 6)}…${address.slice(-4)}`;
+}
 
 export default function ConnectWallet() {
-  const [walletAddress, setWalletAddress] = useState("");
-  const [network, setNetwork] = useState("");
+  const { address, network, isConnecting, error, connectWallet, disconnectWallet } = useWallet();
 
-  const connectWallet = async () => {
-    try {
-      const provider = await getProvider();
-
-      // Request wallet connection
-      await provider.send("eth_requestAccounts", []);
-
-      // Get signer
-      const signer = await provider.getSigner();
-
-      // Wallet address
-      const address = await signer.getAddress();
-
-      // Network
-      const net = await provider.getNetwork();
-
-      setWalletAddress(address);
-      setNetwork(net.name);
-    } catch (error) {
-      console.error(error);
-      alert("Failed to connect MetaMask.");
-    }
-  };
+  if (!address) {
+    return (
+      <div className="space-y-2">
+        <button type="button" onClick={() => void connectWallet()} disabled={isConnecting} className="rounded-lg bg-cyan-500 px-5 py-2.5 font-semibold text-slate-950 transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-60">
+          {isConnecting ? "Connecting…" : "Connect MetaMask"}
+        </button>
+        {error && <p role="alert" className="max-w-xs text-sm text-rose-300">{error}</p>}
+      </div>
+    );
+  }
 
   return (
-    <div className="bg-white rounded-xl shadow-lg p-8 w-full max-w-xl">
-
-      <button
-        onClick={connectWallet}
-        className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-semibold"
-      >
-        Connect Wallet
-      </button>
-
-      {walletAddress && (
-        <div className="mt-6 space-y-2">
-
-          <p>
-            <strong>Wallet:</strong>
-          </p>
-
-          <p className="break-all text-gray-700">
-            {walletAddress}
-          </p>
-
-          <p>
-            <strong>Network:</strong> {network}
-          </p>
-
-        </div>
-      )}
-
+    <div className="flex items-center gap-3">
+      <div className="text-right text-sm"><p className="font-mono text-slate-100">{shortenAddress(address)}</p><p className="text-slate-400">{network}</p></div>
+      <button type="button" onClick={disconnectWallet} className="rounded-lg border border-slate-600 px-3 py-2 text-sm font-medium text-slate-200 hover:border-slate-400">Disconnect</button>
     </div>
   );
 }

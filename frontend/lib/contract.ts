@@ -1,22 +1,21 @@
-import { ethers } from "ethers";
-
-import ABI from "@/abi/MediChain.json";
-
+import { BrowserProvider, Contract } from "ethers";
+import MediChainArtifact from "@/abi/MediChain.json";
 import { CONTRACT_ADDRESS } from "@/constants/contract";
+import { getEthereumProvider } from "@/lib/ethereum";
 
-export async function getContract() {
+export const medichainAbi = MediChainArtifact.abi;
 
-    if (!window.ethereum) {
-        throw new Error("MetaMask not found");
-    }
+export function getBrowserProvider(): BrowserProvider {
+  return new BrowserProvider(getEthereumProvider());
+}
 
-    const provider = new ethers.BrowserProvider(window.ethereum);
+export async function getContract(): Promise<Contract> {
+  const provider = getBrowserProvider();
+  const signer = await provider.getSigner();
 
-    const signer = await provider.getSigner();
+  return new Contract(CONTRACT_ADDRESS, medichainAbi, signer);
+}
 
-    return new ethers.Contract(
-        CONTRACT_ADDRESS,
-        ABI,
-        signer
-    );
+export function getReadContract(): Contract {
+  return new Contract(CONTRACT_ADDRESS, medichainAbi, getBrowserProvider());
 }
